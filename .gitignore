@@ -1,0 +1,17 @@
+# The rendered film (209 MB) - rebuild with: bash build.sh
+output/
+
+# Look-dev stills, draft renders and QA images
+build/preview/
+build/qa/
+
+# Derived audio, rebuilt by build.sh from build/voice/*.mp3. The cached voice clips and word
+# timings next to them are kept: the film's timeline is cut from those.
+build/audio/*.wav
+build/voice/*.wav
+
+# Raw pages fetched while researching; the archived text is research/glm-5.4-docs.txt
+research/docs_tmp/
+
+__pycache__/
+*.pyc
