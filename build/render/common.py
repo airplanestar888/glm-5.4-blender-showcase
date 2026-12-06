@@ -1,10 +1,13 @@
 """Shared building blocks for the film: captions, titles, particles, camera paths."""
+import functools
 import math
+import os
 
+import cv2
 import numpy as np
 
-from .engine import (W0, H0, GREEN, WHITE, GRAY, DIM, FAINT, clamp01, lerp, seg, ease_io, ease_out, ease_out5,
-                     ease_in, smooth, hash01)
+from .engine import (ROOT, W0, H0, GREEN, WHITE, GRAY, DIM, FAINT, clamp01, lerp, seg, ease_io, ease_out,
+                     ease_out5, ease_in, smooth, hash01)
 
 SOURCE = "Source: docs.z.ai/guides/llm/glm-5.4"
 CAPTION_Y = 1952.0          # baseline of the caption band
@@ -189,6 +192,43 @@ def film_progress(c, t, duration, alpha=1.0):
     u = clamp01(t / max(duration, 1e-6))
     if u > 0.002:
         c.line((x0, PROGRESS_Y), (x0 + (x1 - x0) * u, PROGRESS_Y), GREEN, 3, alpha * 0.85)
+
+
+# ----------------------------------------------------------------------------- provider mark
+PROVIDER_FILE = os.path.join(ROOT, "assets", "provider_logo.png")   # coverage mask from tools/make_provider_logo.py
+PROVIDER_H = 72.0            # height of the mark, design px
+PROVIDER_CY = 140.0          # vertical centre of the mark: the chapter label's line in the header band
+PROVIDER_OPACITY = 1.0
+
+
+@functools.lru_cache(maxsize=1)
+def _provider_src():
+    src = cv2.imread(PROVIDER_FILE, cv2.IMREAD_GRAYSCALE)
+    if src is None:
+        raise FileNotFoundError(f"provider logo missing: {PROVIDER_FILE} (built by tools/make_provider_logo.py)")
+    return src
+
+
+@functools.lru_cache(maxsize=4)
+def _provider_mask(w, h):
+    """Coverage mask of the provider mark resampled to (w, h) output px."""
+    interp = cv2.INTER_AREA if w <= _provider_src().shape[1] else cv2.INTER_CUBIC
+    return cv2.resize(_provider_src(), (w, h), interpolation=interp)
+
+
+def provider_mark(c, alpha=1.0):
+    """Provider logo in the header band, top-right: its right edge lines up with the end of the
+    header rule and the progress line, and it is centred on the chapter label's line.
+
+    The mark belongs to the provider of GLM-5.4; the model's developer is Z.ai."""
+    if alpha <= 0.004:
+        return
+    src = _provider_src()
+    h = max(1, int(round(PROVIDER_H * c.s)))
+    w = max(1, int(round(h * src.shape[1] / src.shape[0])))
+    x = W0 - SAFE - w / c.s
+    y = PROVIDER_CY - PROVIDER_H / 2.0
+    c.mask(_provider_mask(w, h), x, y, WHITE, PROVIDER_OPACITY * alpha, opaque=True)
 
 
 def source_line(c, alpha, y=2058.0, text=SOURCE):

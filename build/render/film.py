@@ -7,7 +7,7 @@ import json
 import os
 
 from .engine import Canvas, smooth, seg
-from .common import scene_header, film_progress
+from .common import scene_header, film_progress, provider_mark
 from .hero import Hero
 from . import scene1, scene2, scene3, scene4, scene5
 
@@ -71,4 +71,6 @@ def render(frame, w, h):
     idx, name = _CHAPTERS[scene_key]
     scene_header(c, t, sc["start"], idx, name, end_fade)
     film_progress(c, t, DURATION, end_fade)
+    # The provider mark (top-right) runs for the whole film and fades with them.
+    provider_mark(c, end_fade)
     return c.composite(grain=2, frame=frame)
